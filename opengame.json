@@ -1,0 +1,8 @@
+{
+  "title": "Inkstroke 墨線",
+  "description": "A 3D one-on-one fighting game painted in ink. Four martial artists (Wing Chun, Taekwondo, Karate, Muay Thai) duel on brush-painted stages with strings, launchers, wall splats, ink arts and rage arts. Play arcade, versus CPU, local 2P, online duels, training and combo trials, with keyboard or gamepad.",
+  "genre": "auto",
+  "build": {
+    "output": "dist"
+  }
+}

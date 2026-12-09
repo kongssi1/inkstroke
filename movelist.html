@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Inkstroke 기술표</title>
+<style>
+  :root { --paper: #f3ecdd; --ink: #1d1a17; --red: #b3261e; --slate: #5b6770; --line: #d8cdb6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 Georgia, "Noto Serif KR", serif; }
+  header { padding: 22px 32px 8px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: 6px; }
+  h1 span { color: var(--red); font-size: 22px; letter-spacing: 2px; }
+  .sub { color: var(--slate); margin-top: 2px; }
+  nav { display: flex; gap: 8px; padding: 10px 32px; position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--line); z-index: 2; flex-wrap: wrap; }
+  nav button { font: inherit; padding: 6px 14px; border: 1px solid var(--ink); background: transparent; cursor: pointer; border-radius: 3px; }
+  nav button.on { background: var(--ink); color: var(--paper); }
+  nav label { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  nav select, nav input { font: inherit; padding: 4px 6px; background: #fbf7ee; border: 1px solid var(--line); }
+  main { padding: 10px 32px 40px; }
+  .style-head { display: flex; align-items: baseline; gap: 14px; margin: 14px 0 4px; }
+  .style-head h2 { margin: 0; font-size: 22px; letter-spacing: 3px; }
+  .style-head .hz { color: var(--red); }
+  .style-head .art { color: var(--slate); }
+  .counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .counts div { border: 1px solid var(--line); padding: 4px 10px; border-radius: 3px; background: #fbf7ee; }
+  .counts b { font-size: 16px; }
+  h3 { margin: 22px 0 6px; font-size: 15px; letter-spacing: 2px; border-bottom: 2px solid var(--ink); padding-bottom: 3px; }
+  table { border-collapse: collapse; width: 100%; background: #fbf7ee; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-weight: normal; color: var(--slate); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; position: sticky; top: 49px; background: #efe6d3; }
+  td.inp { font-weight: bold; white-space: nowrap; font-family: Consolas, monospace; font-size: 13px; }
+  td.num { text-align: right; font-family: Consolas, monospace; white-space: nowrap; }
+  .neg { color: var(--red); }
+  .pos { color: #2d6a3e; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 5px; margin: 1px 2px 1px 0; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; }
+  .t-launch { color: var(--red); } .t-bound { color: #7a2e8a; } .t-ch { color: #b36b00; } .t-risk { color: var(--red); background: #f6dcd6; }
+  .t-low { color: var(--slate); } .t-knd { color: var(--ink); } .t-end { color: var(--slate); } .t-crush { color: #1f5f8b; } .t-home { color: var(--slate); }
+  .h-low { color: var(--slate); font-weight: bold; } .h-high { color: #8a5a00; } .h-throw { color: #7a2e8a; }
+  p.note { color: var(--slate); max-width: 900px; }
+  .sys { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .sys div { background: #fbf7ee; border: 1px solid var(--line); padding: 8px 12px; border-radius: 3px; }
+  .sys b { font-family: Consolas, monospace; }
+  tr.hide { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>INKSTROKE <span>墨線 기술표</span></h1>
+  <div class="sub">게임 데이터(src/moves.js)에서 바로 읽어 만듭니다 · 기술을 고치면 새로고침만 하면 반영됩니다</div>
+</header>
+<nav id="tabs"></nav>
+<main id="out"></main>
+
+<script type="module">
+import { MOVES, STYLES, NOTATION } from '/src/moves.js';
+import { pathOf } from '/src/training.js';
+
+const ART = { wc: 'Wing Chun 詠春', tk: 'Taekwondo 跆拳', kr: 'Karate 空手', mt: 'Muay Thai 泰拳' };
+const FIGHTER = { wc: 'WANDERER', tk: 'PAMUK', kr: 'ISSEN', mt: 'RAKSA' };
+const LEVEL = { high: '상단', mid: '중단', smid: '특중', low: '하단', throw: '잡기' };
+const fmt = (v) => typeof v === 'number' ? (v > 0 ? `+${v}` : `${v}`) : v === 'down' ? '다운' : v === 'launch' ? '띄움' : v === 'stagger' ? '비틀' : v ? String(v) : '—';
+const cls = (v) => typeof v === 'number' ? (v < 0 ? 'neg' : v > 0 ? 'pos' : '') : '';
+
+// which tags a move earns, from its data
+const chainTargets = new Set(Object.values(MOVES).flatMap((m) => [m.chain, ...(Object.values(m.chainF || {}))]).filter(Boolean));
+function tags(id, m) {
+  const t = [];
+  if (m.onHit === 'launch') t.push(['t-launch', '띄우기']);
+  if (m.onHit !== 'launch' && (m.onCH === 'launch' || m.chLift)) t.push(['t-ch', '카운터 띄움']);
+  if (m.onCH === 'stagger' || m.onHit === 'stagger') t.push(['t-ch', '카운터 비틀']);
+  if (m.bound) t.push(['t-bound', '바운드']);
+  if (m.onHit === 'down') t.push(['t-knd', '다운']);
+  if (m.crush || m.armor) t.push(['t-crush', '파워크러시']);
+  if (m.arc === 'homing' || m.track) t.push(['t-home', '호밍']);
+  if (typeof m.onBlock === 'number' && m.onBlock <= -14 && (m.dmg || 0) >= 12) t.push(['t-risk', '위험']);
+  if (chainTargets.has(id) && !m.chain && !m.chainF) t.push(['t-end', '연타 끝']);
+  if (m.splat) t.push(['t-knd', '벽꽝']);
+  if (m.tailspin) t.push(['t-bound', '뺑글이']);
+  return t.map(([c, s]) => `<span class="tag ${c}">${s}</span>`).join('');
+}
+const group = (inp, id) => /^dash|^대쉬/i.test(inp) || /_dash\d$/.test(id) ? '대쉬 기술'
+  : /^SS|ss\d$/.test(inp) || /_ss\d$/.test(id) ? '사이드스텝 기술'
+  : /^ST|→3\+4/.test(inp) || /_stc\d$|_stance$/.test(id) ? '자세 기술'
+  : /,/.test(inp) ? '연타'
+  : /[↓↙↘↗]|ws|FC|d\+/i.test(inp) && !/↓↘→|→↓↘/.test(inp) ? '방향·앉은 자세 기술'
+  : /↓↘→|→↓↘|↓↙←|←↓↙/.test(inp) ? '커맨드 기술'
+  : /,/.test(inp) ? '연타' : '기본기';
+const ORDER = ['기본기', '연타', '방향·앉은 자세 기술', '커맨드 기술', '대쉬 기술', '사이드스텝 기술', '자세 기술'];
+
+function render(key) {
+  const S = STYLES[key];
+  const rows = S.movelist.map(([inp, name, id]) => ({ inp, name, id, m: MOVES[id] || {}, g: group(inp, id) }));
+  const count = (f) => rows.filter((r) => f(r.m, r.id)).length;
+  const counts = [
+    ['띄우기', count((m) => m.onHit === 'launch')],
+    ['카운터 기술', count((m) => m.onCH === 'launch' || m.chLift || m.onCH === 'stagger' || m.onHit === 'stagger')],
+    ['바운드', count((m) => m.bound)],
+    ['뺑글이', count((m) => m.tailspin)],
+    ['사이드스텝', count((m, id) => /_ss\d$/.test(id))],
+    ['대쉬', count((m, id) => /_dash\d$/.test(id))],
+    ['자세', count((m, id) => /_stc\d$/.test(id))],
+    ['위험(−14↓ & 12dmg↑)', count((m) => typeof m.onBlock === 'number' && m.onBlock <= -14 && (m.dmg || 0) >= 12)],
+  ];
+  let html = `<div class="style-head"><h2>${FIGHTER[key]}</h2><span class="hz">${S.hanja || ''}</span><span class="art">${ART[key]}</span></div>
+    <div class="counts">${counts.map(([k, v]) => `<div>${k} <b>${v}</b></div>`).join('')}</div>`;
+  for (const g of ORDER) {
+    const rs = rows.filter((r) => r.g === g);
+    if (!rs.length) continue;
+    html += `<h3>${g}</h3><table><tr><th>입력</th><th>기술</th><th>판정</th><th>궤도</th><th>발생</th><th>가드</th><th>히트</th><th>카운터</th><th>데미지</th><th>특징</th></tr>`;
+    for (const { inp, name, id, m } of rs) {
+      const stance = m.stance;
+      html += `<tr data-txt="${(inp + ' ' + name).toLowerCase()}"><td class="inp">${inp}</td><td>${name}</td>
+        <td class="h-${m.height}">${stance ? '' : LEVEL[m.height] || ''}</td><td>${stance ? '' : pathOf(m)}</td>
+        <td class="num">${m.startF ? 'i' + m.startF : ''}</td>
+        <td class="num ${cls(m.onBlock)}">${stance || m.height === 'throw' ? '—' : fmt(m.onBlock)}</td>
+        <td class="num ${cls(m.onHit)}">${stance ? '' : fmt(m.onHit)}</td>
+        <td class="num ${cls(m.onCH)}">${stance ? '' : fmt(m.onCH)}</td>
+        <td class="num">${m.dmg || ''}</td><td>${stance ? '<span class="tag t-home">자세 진입</span>' : tags(id, m)}</td></tr>`;
+    }
+    html += '</table>';
+  }
+  // combo routes
+  const key2 = (n) => NOTATION[n] || n;
+  html += `<h3>콤보 루트</h3><table><tr><th>루트</th><th>띄우기</th><th>이어서</th><th>데미지</th></tr>` + S.combos.map((r) => {
+    const [first, ...rest] = r.steps;
+    const dmg = (MOVES[first.move].dmg || 0) + rest.reduce((a, st) => a + (st.dmg || 0), 0);
+    return `<tr><td>${r.name}</td><td class="inp">${key2(first.move)}</td><td class="inp">${rest.map((s) => key2(s.move)).join(' ')}</td><td class="num">${dmg}</td></tr>`;
+  }).join('') + '</table>';
+  html += `<h3>공통 시스템</h3><div class="sys">
+    <div><b>→→</b> 대쉬 · <b>←←</b> 백대쉬 (S로 캔슬)</div>
+    <div><b>W</b> 탭: 사이드스텝 인 · 계속 누르면 횡보 · <b>S</b> 탭 후 누르기: 횡보 아웃</div>
+    <div><b>뺑글이</b>(Tailspin): 옆으로 후려치는 기술(4 돌려차기, SS1)을 공중의 상대에게 맞히면 짧게 밀리며 오래 빙글빙글 돈다 · 콤보당 1번, 바운드와 별개</div>
+    <div><b>→3+4</b> 자세 진입 → <b>1 / 2 / 4</b> · ← 가드 · ↓ 앉기</div>
+    <div><b>1+3 / 2+4</b> 잡기 · 앉으면 잡기 회피 · 잡히면 상대 손에 뜨는 키(<b>1</b>/<b>2</b>)로 풀기</div>
+    <div>연타 끝까지 쓰면 가드 시 무조건 −6 이하 · 마지막 타를 늦추면 <b>DELAY</b> (연타 버튼 누르는 상대를 카운터)</div>
+    <div>카운터 히트: 히트 +5 기본, 일부는 띄움/비틀 · 자세·연타 중인 상대도 카운터</div>
+    <div>바운드: 공중에 뜬 상대면 콤보 밖에서도 바운드 · 벽에 붙은 상대도 · 바운드 후 다음 타는 마무리</div>
+    <div>공중 콤보는 타수가 늘수록 더 멀리 밀려남 · 루트 밖 타격은 루트만 끊기고 빨리 멀어짐</div>
+    <div><b>←1+2</b> 패리 · <b>→1+2</b> 파워크러시 · <b>Space / 3+4</b> 잉크 아트</div>
+    <div><b>벽 파괴</b>: 시작할 때 기준 좌우 병풍만 부서짐 · 벽꽝 한 번에 금이 가고, 그 상대에게 묵직한 한 방(띄우기·다운기)이나 같은 병풍에 두 번째 벽꽝 → 병풍이 찢어지며 뒤쪽 공간으로 날아감, 추가 콤보 가능 · 그 뒤에도 벽이 있음 (라운드마다 복구)</div>
+    <div><b>자세 이지 (전 캐릭터)</b>: ST1 상단 · ST2 중단 · ST3 하단(빠름) · ST4 하단(느림, 다운) · ST1/ST2/ST3가 맞으면 +9로 바로 자세 복귀, 다음 자세 기술이 즉시 나가서 상대는 버튼을 눌러도 지고 가드로 상중하를 읽어야 함 (서서 막으면 ST3, 앉으면 ST2에 맞음)</div>
+    <div>맞고 경직이 끝나기 직전부터 ↓를 누르고 있으면 앉은 채로 풀려나서 상단을 피할 수 있음</div>
+    <div><b>히트 이득</b>: 다운 대신 +8~+12 이득을 주는 기술 (2,1,2 · →1 · 3,4 · 4,4 등, 카운터면 다운) · 맞으면 휘청이고 <b>+N</b> 표시 · 이득인 쪽은 짠손·중단·하단·잡기로 압박, 맞은 쪽은 가드·앉기·옆걸음·백대시로 읽기</div>
+    <div><b>벽돌리기</b>: <b>2+4</b> 잡기는 자리 바꾸기 잡기 (상대를 내 뒤로 던짐) · 등이 벽이면 상대를 벽에 붙임 · 벽에 붙어서도 사이드스텝·횡보가 벽을 타고 미끄러져 빠져나감</div>
+    <div><b>바닥 파괴</b>: 바운드할 때마다 바닥에 금 · 세 번째 바운드에 바닥이 무너져 둘 다 아래층으로 떨어지고 콤보가 이어짐 (한 경기 1번)</div>
+    <div>−10 이하 기술은 막히면 후딜 동안 상대 쪽으로 따라 들어가, 최대 사거리에서 막아도 딜레이 캐치가 닿음</div>
+  </div>
+  <p class="note">가드 수치 = 막혔을 때 내가 먼저 움직이는 프레임. −10 이하는 잽(i10)으로 확정 반격, −15 이하는 띄우기 확정.
+  i = 발생 프레임(60fps). 궤도: line = 직선(옆걸음에 빗나감), arc = 한쪽에서 휘어 들어옴, homing = 옆걸음 불가.</p>`;
+  document.getElementById('out').innerHTML = html;
+  filter();
+}
+
+const tabs = document.getElementById('tabs');
+tabs.innerHTML = Object.keys(STYLES).map((k) => `<button data-k="${k}">${FIGHTER[k]} · ${ART[k].split(' ').slice(-1)[0]}</button>`).join('')
+  + `<label>찾기 <input id="q" placeholder="입력이나 이름"></label>`;
+let cur = location.hash.slice(1) in STYLES ? location.hash.slice(1) : 'wc';
+const sel = (k) => { cur = k; location.hash = k; [...tabs.querySelectorAll('button')].forEach((b) => b.classList.toggle('on', b.dataset.k === k)); render(k); };
+tabs.addEventListener('click', (e) => e.target.dataset.k && sel(e.target.dataset.k));
+function filter() { const q = document.getElementById('q').value.trim().toLowerCase(); document.querySelectorAll('tr[data-txt]').forEach((tr) => tr.classList.toggle('hide', q && !tr.dataset.txt.includes(q))); }
+document.getElementById('q').addEventListener('input', filter);
+sel(cur);
+</script>
+</body>
+</html>

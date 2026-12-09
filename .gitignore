@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.opengame/
+.claude/
+*.zip
+
+# third-party files that may not be redistributed on their own (see README)
+tools/mixamo/
+public/music/*.mp3

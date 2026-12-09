@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inkstroke 墨線</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="ink-edge"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="7" /></filter>
+  </svg>
+  <div id="netinfo"></div>
+
+  <div id="hud" class="hidden">
+    <div class="side left">
+      <div class="portrait"><i>墨</i></div>
+      <div class="bars">
+        <div class="name">WANDERER</div>
+        <div class="hp"><div class="lag"></div><div class="fill"></div></div>
+        <div class="pips"><i></i><i></i></div>
+      </div>
+      <div class="inkbar"><b>墨</b><div class="track"><div class="fill"></div></div><span>INK</span></div>
+    </div>
+    <div id="timer">60</div>
+    <div class="side right">
+      <div class="portrait"><i>破</i></div>
+      <div class="bars">
+        <div class="name">PAMUK</div>
+        <div class="hp"><div class="lag"></div><div class="fill"></div></div>
+        <div class="pips"><i></i><i></i></div>
+      </div>
+      <div class="inkbar"><b>墨</b><div class="track"><div class="fill"></div></div><span>INK</span></div>
+    </div>
+  </div>
+
+  <div id="banner"><div class="big"></div><div class="small"></div></div>
+  <div id="paper"></div>
+  <div id="pops"></div>
+  <div id="flash"></div>
+
+  <div id="title">
+    <div class="logo">
+      <div class="brush"><span>墨</span><span>線</span></div>
+      <div class="name">
+        <h1>INKSTROKE</h1>
+        <p class="sub">a duel painted in ink</p>
+      </div>
+    </div>
+    <ul class="menu">
+      <li data-act="arcade"><b>ARCADE</b><small>four duels, one road · ends with your own shadow</small></li>
+      <li data-act="cpu"><b>VERSUS CPU</b><small>one player against the computer</small></li>
+      <li data-act="local"><b>VERSUS 2P</b><small>two players · one keyboard or two gamepads</small></li>
+      <li data-act="online"><b>ONLINE</b><small>duel a friend with a room code</small></li>
+      <li data-act="training"><b>TRAINING</b><small>move lists, routes, a dummy</small></li>
+      <li data-act="trials"><b>COMBO TRIALS</b><small>learn each fighter's routes, one by one</small></li>
+      <li data-act="settings"><b>SETTINGS</b><small>keys, ink painting, sound</small></li>
+    </ul>
+    <p class="hint">↑ ↓ choose · <b>Enter</b> confirm · gamepad: d-pad, <b>A</b></p>
+    <div class="foot">OpenGame Jam #1 · four fighters, four martial arts · 詠春 跆拳 空手 泰拳</div>
+  </div>
+
+  <div id="scroll" class="hidden">
+    <div class="roll top"></div>
+    <div class="paper"><div class="inner"></div></div>
+    <div class="roll bottom"></div>
+  </div>
+
+  <div id="online" class="hidden">
+    <h2>ONLINE DUEL</h2>
+    <div class="choices">
+      <button data-net="host">HOST A ROOM</button>
+      <div class="join"><input id="roomcode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" /><button data-net="join">JOIN</button></div>
+    </div>
+    <div class="status"></div>
+    <p class="hint">Share the 4-letter code with your friend · Esc: back</p>
+  </div>
+
+  <div id="select" class="hidden">
+    <div class="mode">VERSUS</div>
+    <h2>CHOOSE YOUR FIGHTER</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="glyph">詠春</div>
+        <h3>WANDERER <span>墨</span></h3>
+        <div class="art">Wing Chun</div>
+        <p>Square centreline stance. Fast straight punches, elbows and palms up close; low stamping kicks.</p>
+      </div>
+      <div class="card">
+        <div class="glyph">跆拳</div>
+        <h3><span>破</span> PAMUK</h3>
+        <div class="art">Taekwondo</div>
+        <p>Bouncing, side-on stance. Long-range kicks, turning and spinning kicks; few punches.</p>
+      </div>
+      <div class="card">
+        <div class="glyph">空手</div>
+        <h3><span>閃</span> ISSEN</h3>
+        <div class="art">Karate</div>
+        <p>Upright, fists high. Crouch dash under highs into uppercuts and sweeps; long strings.</p>
+      </div>
+      <div class="card">
+        <div class="glyph">泰拳</div>
+        <h3><span>膝</span> RAKSA</h3>
+        <div class="art">Muay Thai</div>
+        <p>Square, upright, the guard long. Boxing hands, the rear body kick, knees and elbows.</p>
+      </div>
+    </div>
+    <p class="hint"><b>A</b> / <b>D</b> choose · <b>Enter</b> fight · <b>Esc</b> back · the CPU takes the other</p>
+  </div>
+
+  <div id="pause" class="hidden"><div>PAUSED</div><p>Esc resume · Q back to title · M sound on/off · V ink painting on/off</p></div>
+  <div id="train" class="hidden"></div>
+  <div id="trial" class="hidden"></div>
+  <div id="settings" class="hidden"></div>
+  <div id="movelist" class="hidden"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
